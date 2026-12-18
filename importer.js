@@ -342,8 +342,11 @@ function formatScadOnLoad(scadText) {
 
   // Preserve a line break between the data statement and whatever follows.
   // (Without this, files that had `];\nMakeAll();` could become `];MakeAll();`)
+  // The span swallows the statement's own newline; put it back so a blank line that followed the
+  // statement survives (previously `];\n\nMake(data);` lost its blank line on every load).
   const suffix = text.slice(stmtEnd);
-  const needsSep = suffix.length > 0 && !formattedStmt.endsWith("\n") && !suffix.startsWith("\n");
+  const consumedNewline = stmtEnd > 0 && text[stmtEnd - 1] === "\n";
+  const needsSep = consumedNewline || (suffix.length > 0 && !formattedStmt.endsWith("\n") && !suffix.startsWith("\n"));
   const newText = text.slice(0, stmtStart) + formattedStmt + (needsSep ? "\n" : "") + suffix;
   return { text: newText, changed: newText !== text };
 }
@@ -528,9 +531,20 @@ function nonCommentElements(arrNode) {
   return out;
 }
 
+function findMakeTarget(fullText) {
+  // The array that Make()/MakeAll() renders is the data array. Comments are stripped first so a
+  // commented-out call does not count.
+  const code = fullText.replace(/\/\/[^\n]*/g, "");
+  const m = code.match(/\bMake(?:All)?\s*\(\s*([A-Za-z_]\w*)\s*[,)]/);
+  return m ? m[1] : null;
+}
+
 function findDataAssignmentSpan(fullText) {
   // Find: identifier = [ ... ];  (outside strings/comments)
-  // Match any identifier at top level followed by = [
+  // When the file calls Make(<name>), only <name> is the data array; other top-level vectors
+  // (game_box_interior = [ ... ], card = [ ... ]) are ordinary variables and must be left alone.
+  // Without a Make() call, fall back to the first top-level identifier followed by = [
+  const target = findMakeTarget(fullText);
   let inStr = false;
   let inLine = false;
   const isIdentChar = (c) => /[A-Za-z0-9_]/.test(c);
@@ -558,6 +572,8 @@ function findDataAssignmentSpan(fullText) {
 
       // Skip known non-data identifiers (include, module, function, etc.)
       if (/^(include|use|module|function|if|else|for|let)$/.test(ident)) { i = identEnd - 1; continue; }
+      // Skip vectors that are not the array passed to Make()
+      if (target && ident !== target) { i = identEnd - 1; continue; }
 
       let j = identEnd;
       while (j < fullText.length && /\s/.test(fullText[j])) j++;
@@ -586,7 +602,12 @@ function findDataAssignmentSpan(fullText) {
       const baseIndent = (fullText.slice(stmtLineStart, i).match(/^\s*/) || [""])[0];
 
       const headerComment = (() => {
-        const line = fullText.slice(stmtLineStart, fullText.indexOf("\n", stmtLineStart) >= 0 ? fullText.indexOf("\n", stmtLineStart) : stmtLineEnd);
+        // Only a comment that sits inside the array on its opening line is a header comment.
+        // On a one-line statement (data = [ ... ]; // note) the comment follows the closing
+        // bracket and belongs to the footer alone; taking it here as well duplicated it.
+        const firstNl = fullText.indexOf("\n", stmtLineStart);
+        const lineEnd = Math.min(firstNl >= 0 ? firstNl : stmtLineEnd, arrayEnd);
+        const line = fullText.slice(stmtLineStart, lineEnd);
         const idx = line.indexOf("//");
         if (idx < 0) return "";
         return line.slice(idx + 2);

@@ -331,4 +331,50 @@ Make(data);`;
     expect(project.lines.length).toBeGreaterThan(0);
     expect(project.libraryProfile).toBe("ctd");
   });
+
+  it("round-trips a variable-valued global without quoting it", () => {
+    const scad = `// BGSD
+include <../lib/boardgame_insert_toolkit_lib.4.18.1.scad>;
+wall = 1.5;
+data = [
+    [ G_WALL_THICKNESS, wall ],
+    [ OBJECT_BOX,
+        [ NAME, "Cards" ],
+        [ BOX_SIZE_XYZ, [100, 80, 30] ],
+    ],
+];
+Make(data);`;
+    const out = generateScad(importScad(scad));
+    expect(out).toContain("[ G_WALL_THICKNESS, wall ]");
+    expect(out).not.toContain('"wall"');
+  });
+
+  it("leaves top-level vectors other than the Make() array untouched", () => {
+    const scad = `// BGSD
+include <../lib/boardgame_insert_toolkit_lib.4.18.1.scad>;
+
+game_box_interior = [ 200, 150, 60 ]; // assumed
+
+data = [
+    [ OBJECT_BOX,
+        [ NAME, "Cards" ],
+        [ BOX_SIZE_XYZ, [100, 80, 30] ],
+    ],
+];
+
+Make(data);`;
+    const out = generateScad(importScad(scad));
+    expect(out).toContain("game_box_interior = [ 200, 150, 60 ]; // assumed\n\n");
+    expect(out).not.toContain("// assumed // assumed");
+    expect(out).toContain("];\n\nMake(data);");
+  });
+
+  it("does not duplicate a trailing comment on a one-line data array", () => {
+    const scad = `// BGSD
+include <../lib/boardgame_insert_toolkit_lib.4.18.1.scad>;
+data = [ [ OBJECT_BOX, [ NAME, "A" ], [ BOX_SIZE_XYZ, [10, 10, 10] ] ] ]; // note
+Make(data);`;
+    const out = generateScad(importScad(scad));
+    expect(out.match(/\/\/ ?note/g)?.length).toBe(1);
+  });
 });

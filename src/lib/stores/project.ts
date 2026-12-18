@@ -423,7 +423,24 @@ export function addScene(afterIndex: number, sceneName: string) {
 
 type FormatKvValueOptions = {
   forceQuoteStrings?: boolean;
+  /** Emit string values verbatim: they are OpenSCAD expressions, not text. */
+  stringsAreExpressions?: boolean;
 };
+
+// Schema types whose values are numbers, booleans or lists of them. A string held by one of
+// these keys can only be an OpenSCAD expression (a variable name such as `wall`, or `tray_x - 2`
+// from an expression list), so it must never be quoted on save.
+const NUMERIC_VALUE_TYPES = new Set([
+  "number",
+  "number_or_false",
+  "bool",
+  "4bool",
+  "4num",
+  "xy",
+  "xyz",
+  "xyz_or_false",
+  "position_xy",
+]);
 
 const SCHEMA_PROFILE_IDS = ["bit", "ctd"];
 const schemaKeyDefCache = new Map<string, KeyDef | null>();
@@ -463,8 +480,17 @@ function quoteScadString(value: string): string {
   return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
+function keyHoldsExpressionsAsStrings(key?: string): boolean {
+  if (!key) return false;
+  const type = getSchemaKeyDef(key)?.type;
+  return !!type && NUMERIC_VALUE_TYPES.has(type);
+}
+
 export function formatKvValueForKey(key: string | undefined, value: any): string {
-  return formatKvValue(value, { forceQuoteStrings: keyUsesStringLiterals(key) });
+  return formatKvValue(value, {
+    forceQuoteStrings: keyUsesStringLiterals(key),
+    stringsAreExpressions: keyHoldsExpressionsAsStrings(key),
+  });
 }
 
 export function formatKvValue(value: any, options: FormatKvValueOptions = {}): string {
@@ -472,6 +498,7 @@ export function formatKvValue(value: any, options: FormatKvValueOptions = {}): s
   if (value === false) return "false";
   if (typeof value === "number") return String(value);
   if (typeof value === "string") {
+    if (options.stringsAreExpressions && value.trim() !== "" && !value.includes('"')) return value.trim();
     if (!options.forceQuoteStrings) {
       // ALL_UPPERCASE identifiers (OpenSCAD constants like SQUARE, BOX, etc.) → unquoted
       if (/^[A-Z][A-Z0-9_]*$/.test(value)) return value;
