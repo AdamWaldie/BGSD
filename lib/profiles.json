@@ -1,8 +1,8 @@
 {
   "bit": {
     "name": "Boardgame Insert Toolkit",
-    "repo": "dppdppd/The-Boardgame-Insert-Toolkit",
-    "branch": "20d505c8b9aeff33e33f83471ad50eb3761e5365",
+    "repo": "AdamWaldie/The-Boardgame-Insert-Toolkit",
+    "branch": "34b9838c1af2e8fe9dcd8d69d110832eecef7615",
     "files": [
       "release/lib/boardgame_insert_toolkit_lib.4.scad"
     ],

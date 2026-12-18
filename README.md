@@ -85,7 +85,7 @@ npm run dist:mac     # zip
 
 ### Native polygon compartments
 
-The BIT shape selector includes TRI, TRI2, PENT, and PENT2. For upright compartments, TRI/PENT place a flat edge at the bottom and TRI2/PENT2 place a vertex there. Laid-down TRI and TRI2 use the same pointed-bottom profile. Windows validation uses BIT 4.13.0 from the [reviewed BIT revision](https://github.com/dppdppd/The-Boardgame-Insert-Toolkit/commit/20d505c8b9aeff33e33f83471ad50eb3761e5365). The library profile pins that revision so new projects download the verified shape implementation. Update this pin through the normal release flow after Windows validation.
+The BIT shape selector includes TRI, TRI2, PENT, and PENT2. For upright compartments, TRI/PENT place a flat edge at the bottom and TRI2/PENT2 place a vertex there. Laid-down TRI and TRI2 use the same pointed-bottom profile. The BIT library profile downloads from the [AdamWaldie fork](https://github.com/AdamWaldie/The-Boardgame-Insert-Toolkit), pinned to the [revision that ships BIT 4.18.1](https://github.com/AdamWaldie/The-Boardgame-Insert-Toolkit/commit/34b9838c1af2e8fe9dcd8d69d110832eecef7615), so new projects get the newest full-version library rather than 4.13.0 from upstream. The library profile pins that revision so new projects download the verified shape implementation. Update this pin through the normal release flow after Windows validation.
 
 ## License
 

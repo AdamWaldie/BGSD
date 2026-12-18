@@ -72,4 +72,16 @@ describe("formatKvValue", () => {
     expect(formatKvValueForKey("G_PRINT_TYPES", "DIVIDERS")).toBe("DIVIDERS");
     expect(formatKvValueForKey("G_PRINT_TYPES", ["BOX", "LID"])).toBe("[BOX, LID]");
   });
+
+  it("keeps variable references in numeric keys unquoted", () => {
+    expect(formatKvValueForKey("G_WALL_THICKNESS", "wall")).toBe("wall");
+    expect(formatKvValueForKey("G_TOLERANCE", "tolerance")).toBe("tolerance");
+    expect(formatKvValueForKey("BOX_SIZE_XYZ", ["tray_x", "tray_y", 20])).toBe("[tray_x, tray_y, 20]");
+    expect(formatKvValueForKey("BOX_SIZE_XYZ", ["tray_x - 2", "104", "20"])).toBe("[tray_x - 2, 104, 20]");
+  });
+
+  it("still quotes text in string keys", () => {
+    expect(formatKvValueForKey("G_DEFAULT_FONT", "Liberation Sans")).toBe('"Liberation Sans"');
+    expect(formatKvValueForKey("NAME", "wall")).toBe('"wall"');
+  });
 });
